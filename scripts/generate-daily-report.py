@@ -895,7 +895,7 @@ footer {{margin-top:35px;border-top:1px solid var(--line);padding-top:16px;color
   <label for="event-filter">Filtrar ocorrências:</label>
   <input id="event-filter" type="search" aria-controls="event-table" placeholder="Origem, arquivo, classificação ou texto">
 </div>
-{table(["Origem","Arquivo","Classificação","Registro"], event_rows, table_id="event-table")}
+{table(["Origem","Arquivo","Classificação","Registro"], event_rows, table_id="event-table", evidence_labels=["Registros Manager / API" if source == "Manager / API" else "Registros Indexer" if source == "Indexer" else "Registros Dashboard" for source, *_ in event_rows])}
 
 <h2 id="recommendations">8. Recomendações automáticas</h2>
 <div class="panel">
