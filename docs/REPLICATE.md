@@ -61,4 +61,10 @@ Confira os relatórios atuais. Coletores podem ser disparados pelos respectivos 
 3. Mantenha `/opt/wazuh-monitor` como raiz, pois os scripts atuais usam esse caminho.
 4. Verifique permissões root e acesso a journald/auditd.
 5. Use a pré-verificação uma vez; investigue novamente apenas se ela falhar ou o layout do host diferir.
+## Exemplos públicos e dados reais da instalação
 
+A página de portfólio pode abrir registros fictícios ao clicar nos indicadores. Esses exemplos servem apenas para demonstrar a interface: não são coletados, não compõem os totais publicados e não são instalados no servidor.
+
+Na instalação real, `install.sh` copia os coletores e o gerador para `/opt/wazuh-monitor`; ele não instala o HTML público nem suas fixtures de demonstração. Depois de revisar `config/monitor.conf`, os coletores usam as fontes locais configuradas, como métricas do host, journald, logs dos componentes Wazuh e fontes de auditoria habilitadas. Eles gravam as evidências localmente em `data/` e `logs/`. O gerador `scripts/generate-daily-report.py` lê os dados locais e produz o relatório privado, incluindo as evidências disponíveis para análise.
+
+Para atualizar a análise em um host, execute os coletores previstos ou deixe os timers instalados e habilitados conforme a configuração; em seguida execute o gerador, ou aguarde o timer diário. Consulte `systemctl list-timers 'wazuh-*'` para ver os horários configurados. O relatório privado reflete os dados coletados até a execução mais recente; ele não se atualiza em tempo real. Não publique `report-current.html`, logs brutos, configurações ou dados coletados do servidor. Para o portfólio, publique apenas o HTML sintético revisado.
