@@ -756,18 +756,12 @@ p {{margin:6px 0}}
 .chart[role="button"] {{cursor:pointer}}
 .evidence-row {{cursor:pointer}}
 .evidence-row:hover,.evidence-row:focus-visible {{background:#202d42;outline:1px solid var(--accent)}}
-#evidence-dialog {{width:min(1100px,calc(100vw - 24px));max-height:88vh;
-  border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);
-  padding:20px;box-shadow:0 18px 80px #0009}}
-#evidence-dialog::backdrop {{background:#020617cc;backdrop-filter:blur(3px)}}
-.dialog-head {{display:flex;align-items:center;justify-content:space-between;gap:16px}}
-.dialog-head h2 {{margin:0;font-size:19px}}
-.dialog-close,.dialog-filter {{border:1px solid var(--line);border-radius:8px;
-  background:var(--panel);color:var(--text);padding:9px 12px}}
-.dialog-filter {{width:min(100%,440px);margin:12px 0}}
-#evidence-content {{max-height:62vh;overflow:auto}}
-#evidence-content td:last-child {{overflow-wrap:anywhere;white-space:pre-wrap}}
-#evidence-content tr[hidden] {{display:none}}
+.evidence-section {{margin:22px 0;padding:17px;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;scroll-margin-top:18px}}
+.evidence-section summary {{cursor:pointer;font-size:16px;font-weight:700}}
+.evidence-section[open] summary {{color:var(--accent);margin-bottom:10px}}
+.evidence-section td:last-child {{overflow-wrap:anywhere;white-space:pre-wrap}}
+.evidence-section .table-wrap {{max-height:65vh;overflow:auto}}
 .value {{font-size:25px;font-weight:700;margin:8px 0}}
 .status {{display:inline-block;padding:5px 11px;border-radius:20px;
   font-weight:bold;background:#26364d}}
