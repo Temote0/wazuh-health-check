@@ -1,0 +1,18 @@
+# Runtime/private outputs
+/config/monitor.conf
+/data/**
+/logs/**
+/reports/**
+/backups/**
+/staging/**
+# Python/local credentials
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks

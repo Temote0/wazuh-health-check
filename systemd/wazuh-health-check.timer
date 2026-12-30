@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic Wazuh Health Check
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=wazuh-health-check.service
+
+[Install]
+WantedBy=timers.target

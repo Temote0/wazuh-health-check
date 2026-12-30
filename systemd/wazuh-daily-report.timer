@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Wazuh Health Report Schedule
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+Persistent=true
+Unit=wazuh-daily-report.service
+
+[Install]
+WantedBy=timers.target

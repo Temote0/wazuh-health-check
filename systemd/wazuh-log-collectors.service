@@ -1,0 +1,8 @@
+[Unit]
+Description=Wazuh Operational Log Collectors
+After=network.target wazuh-manager.service wazuh-indexer.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/opt/wazuh-monitor/scripts/run-log-collectors.sh

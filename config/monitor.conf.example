@@ -1,0 +1,64 @@
+#!/bin/bash
+
+# WAZUH DAILY PLATFORM HEALTH REPORT
+# Central Configuration
+
+# Project directories
+BASE_DIR="/opt/wazuh-monitor"
+
+SCRIPT_DIR="$BASE_DIR/scripts"
+CONFIG_DIR="$BASE_DIR/config"
+
+DATA_DIR="$BASE_DIR/data"
+METRICS_DIR="$DATA_DIR/metrics"
+OPERATIONAL_LOG_DIR="$DATA_DIR/operational-logs"
+SECURITY_EVENT_DIR="$DATA_DIR/security-events"
+
+REPORT_DIR="$BASE_DIR/reports"
+DAILY_REPORT_DIR="$REPORT_DIR/daily"
+
+LOG_DIR="$BASE_DIR/logs"
+
+# Current and previous health reports
+CURRENT_REPORT="$REPORT_DIR/health-current.log"
+PREVIOUS_REPORT="$REPORT_DIR/health-previous.log"
+
+# COLLECTION SETTINGS
+METRICS_INTERVAL_SECONDS=300
+
+# Retention periods
+METRICS_RETENTION_DAYS=7
+OPERATIONAL_LOG_RETENTION_DAYS=7
+DAILY_REPORT_RETENTION_DAYS=50
+SECURITY_EVENT_RETENTION_DAYS=90
+
+# HEALTH THRESHOLDS
+DISK_WARNING_PERCENT=80
+DISK_CRITICAL_PERCENT=90
+
+MEMORY_WARNING_PERCENT=80
+MEMORY_CRITICAL_PERCENT=90
+
+# WAZUH COMPONENTS
+WAZUH_MANAGER_SERVICE="wazuh-manager"
+WAZUH_INDEXER_SERVICE="wazuh-indexer"
+WAZUH_DASHBOARD_SERVICE="wazuh-dashboard"
+
+WAZUH_INDEXER_URL="https://localhost:9200"
+
+# Storage directories
+WAZUH_HOME="/var/ossec"
+WAZUH_QUEUE_DIR="/var/ossec/queue"
+
+WAZUH_VD_DIR="/var/ossec/queue/vd"
+WAZUH_VD_UPDATER_DIR="/var/ossec/queue/vd_updater"
+
+WAZUH_INDEXER_DATA_DIR="/var/lib/wazuh-indexer"
+WAZUH_INDEXER_LOG_DIR="/var/log/wazuh-indexer"
+
+# REPORT SETTINGS
+REPORT_NAME="WAZUH - DAILY PLATFORM HEALTH REPORT"
+REPORT_PERIOD_HOURS=24
+
+# TIME AND AUDIT
+# Set the host timezone to the preferred local timezone.

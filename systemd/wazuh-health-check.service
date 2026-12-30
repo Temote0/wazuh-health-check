@@ -1,0 +1,9 @@
+[Unit]
+Description=Wazuh Laboratory Health Check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/wazuh-monitor/health-check.sh
+User=root

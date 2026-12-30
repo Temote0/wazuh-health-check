@@ -1,0 +1,9 @@
+[Unit]
+Description=Wazuh Platform Metrics Collector
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/opt/wazuh-monitor/scripts/collect-metrics.sh
