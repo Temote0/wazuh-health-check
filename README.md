@@ -61,7 +61,7 @@ config/monitor.conf.example  exemplo sem credenciais
 health-check.sh              estado atual dos serviços/recursos/API/journal
 scripts/                     coletores e geradores
 systemd/                     unidades service/timer
-            sintaxe, sem operar o Wazuh
+scripts/preflight.sh         verificação de dependências e estado
 docs/                        replicação, arquitetura e segurança
 data/ logs/ reports/         runtime privado; não versionar
 ```
