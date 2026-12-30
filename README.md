@@ -137,6 +137,8 @@ Possíveis extensões: limiares configuráveis por serviço, autenticação TLS 
 
 ## Demonstração
 
-A [demo pública](https://temote0.github.io/wazuh-health-check-demo/) fica em repositório separado, não consulta o servidor e recebe atualizações somente quando um snapshot revisado é publicado.
+A [demo pública](https://temote0.github.io/wazuh-health-check-demo/) fica em repositório separado, não consulta o servidor e recebe atualizações somente quando um snapshot revisado é publicado. Os registros que aparecem ao clicar nos indicadores são exemplos fictícios para demonstrar a interação; não são logs do snapshot nem evidência de um incidente real.
+
+Ao instalar este projeto em um servidor Wazuh, esses exemplos não são copiados para a instalação. Os coletores instalados consultam as fontes locais configuradas (métricas, journald, logs do Wazuh e fontes de auditoria habilitadas) e gravam os dados no diretório privado do projeto. O gerador usa esses arquivos para montar o relatório privado com evidências reais daquele servidor. Mantenha esse relatório privado e publique somente uma demonstração sintética revisada.
 
 
