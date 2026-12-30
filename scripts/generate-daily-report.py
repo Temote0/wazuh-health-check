@@ -605,6 +605,10 @@ def evidence_panel(label, source, headers, rows):
         f'<summary>{html.escape(label)}</summary>'
         f'<p class="muted">Fonte: {html.escape(source)} · '
         f'{len(rows)} registros nesta visualização.</p>'
+        f'<label class="evidence-filter-label">Filtrar esta fonte '
+        f'<input class="evidence-filter" type="search" '
+        f'aria-label="Filtrar {html.escape(label, quote=True)}" '
+        f'placeholder="Data, IP, usuário ou mensagem"></label>'
         f'{table(headers, rows)}</details>'
     )
 
@@ -761,6 +765,9 @@ p {{margin:6px 0}}
 .evidence-section summary {{cursor:pointer;font-size:16px;font-weight:700}}
 .evidence-section[open] summary {{color:var(--accent);margin-bottom:10px}}
 .evidence-section td:last-child {{overflow-wrap:anywhere;white-space:pre-wrap}}
+.evidence-filter-label {{display:block;color:var(--muted);font-size:12px;margin:12px 0}}
+.evidence-filter {{display:block;width:min(100%,460px);margin-top:6px;padding:9px 12px;
+  border:1px solid var(--line);border-radius:8px;background:#0b1120;color:var(--text)}}
 .evidence-section .table-wrap {{max-height:65vh;overflow:auto}}
 .value {{font-size:25px;font-weight:700;margin:8px 0}}
 .status {{display:inline-block;padding:5px 11px;border-radius:20px;
@@ -959,6 +966,16 @@ Fontes: dados locais de métricas, serviços e logs operacionais.
   document.addEventListener("click", event => {{
     const trigger = event.target.closest("[data-evidence-label]");
     if (trigger) openEvidence(trigger.dataset.evidenceLabel);
+  }});
+  document.addEventListener("input", event => {{
+    const input = event.target.closest(".evidence-filter");
+    if (!input) return;
+    const panel = input.closest(".evidence-section");
+    const query = input.value.trim().toLocaleLowerCase("pt-BR");
+    for (const row of panel.querySelectorAll("tbody tr")) {{
+      row.hidden = query !== "" &&
+        !row.textContent.toLocaleLowerCase("pt-BR").includes(query);
+    }}
   }});
   document.addEventListener("keydown", event => {{
     if ((event.key === "Enter" || event.key === " ") &&
