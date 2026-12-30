@@ -495,7 +495,7 @@ else:
     overall = "Normal"
 
 # Gráfico SVG de métricas
-def line_chart(rows, key, title, suffix=""):
+def line_chart(rows, key, title, suffix="", evidence_label=None):
     rows = [row for row in rows if number(row, key) is not None]
     if len(rows) < 2:
         return (
@@ -514,8 +514,12 @@ def line_chart(rows, key, title, suffix=""):
         points.append(f"{x:.1f},{y:.1f}")
 
     polyline = " ".join(points)
+    evidence_attr = (
+        f' role="button" tabindex="0" data-evidence-label="{html.escape(evidence_label, quote=True)}"'
+        if evidence_label else ""
+    )
     return f"""
-    <div class="chart">
+    <div class="chart"{evidence_attr}>
       <div class="chart-title">{html.escape(title)}</div>
       <svg viewBox="0 0 {width} {height}" role="img">
         <line x1="35" y1="145" x2="645" y2="145" class="axis"/>
@@ -523,27 +527,36 @@ def line_chart(rows, key, title, suffix=""):
         <text x="35" y="174">{low:.1f}{suffix}</text>
         <text x="645" y="174" text-anchor="end">{high:.1f}{suffix}</text>
       </svg>
-      <div class="muted">{len(rows)} amostras no período analisado</div>
+      <div class="muted">{len(rows)} amostras no período analisado · clique para ver evidências</div>
     </div>
     """
 
 def metric_card(label, value, detail=""):
     return f"""
-    <div class="card">
-      <div class="muted">{html.escape(label)}</div>
-      <div class="value">{html.escape(str(value))}</div>
-      <div class="detail">{html.escape(str(detail))}</div>
-    </div>
+    <button type="button" class="card metric-card"
+      data-evidence-label="{html.escape(label, quote=True)}"
+      aria-haspopup="dialog">
+      <span class="muted">{html.escape(label)}</span>
+      <span class="value">{html.escape(str(value))}</span>
+      <span class="detail">{html.escape(str(detail))}</span>
+      <span class="evidence-hint">Ver fonte e registros</span>
+    </button>
     """
 
-def table(headers, rows, table_id=None):
+def table(headers, rows, table_id=None, evidence_labels=None):
     head = "".join(f"<th>{html.escape(str(h))}</th>" for h in headers)
     body = ""
-    for row in rows:
+    for index, row in enumerate(rows):
         cells = "".join(
             f"<td>{html.escape(str(cell))}</td>" for cell in row
         )
-        body += f"<tr>{cells}</tr>"
+        evidence_attr = ""
+        if evidence_labels and index < len(evidence_labels):
+            evidence_attr = (
+                f' data-evidence-label="{html.escape(str(evidence_labels[index]), quote=True)}"'
+                f' role="button" tabindex="0" class="evidence-row"'
+            )
+        body += f"<tr{evidence_attr}>{cells}</tr>"
     if not body:
         body = f"<tr><td colspan='{len(headers)}'>Nenhum registro encontrado.</td></tr>"
     table_attr = f" id='{html.escape(table_id)}'" if table_id else ""
@@ -576,7 +589,137 @@ metric_freshness = (
     else "Atual"
 )
 
-html_report = f"""<!DOCTYPE html>
+def evidence_line(value, limit=3000):
+    text = str(value).strip()
+    text = re.sub(
+        r"(?i)(authorization|password|passwd|token|secret|api[_ -]?key)\s*[:=]\s*[^\s,;]+",
+        r"\1=[REDACTED]", text,
+    )
+    return text if len(text) <= limit else text[:limit] + "... [registro truncado]"
+
+
+def evidence_panel(label, source, headers, rows):
+    return (
+        f'<details hidden class="evidence-section" '
+        f'data-evidence-section="{html.escape(label, quote=True)}">'
+        f'<summary>{html.escape(label)}</summary>'
+        f'<p class="muted">Fonte: {html.escape(source)} · '
+        f'{len(rows)} registros nesta visualização.</p>'
+        f'{table(headers, rows)}</details>'
+    )
+
+
+def line_rows(records):
+    return [(name, evidence_line(line)) for name, line in records]
+
+
+evidence_sections = []
+metric_evidence = {
+    "Memória RAM": "ram_percent",
+    "Disco utilizado": "disk_percent",
+    "Load Average (1 min)": "load_1",
+    "Fila Wazuh": "wazuh_queue_bytes",
+    "Dados Indexer": "indexer_data_bytes",
+}
+metric_history_rows = [
+    (row["_time"].isoformat(), row.get("ram_percent", "N/D"),
+     row.get("disk_percent", "N/D"), row.get("load_1", "N/D"),
+     row.get("wazuh_queue_bytes", "N/D"), row.get("indexer_data_bytes", "N/D"))
+    for row in metrics
+]
+evidence_sections.append(evidence_panel(
+    "Amostras de métricas", "data/metrics/metrics-*.csv",
+    ["Timestamp", "RAM %", "Disco %", "Load 1m", "Fila Wazuh (bytes)", "Indexer (bytes)"],
+    metric_history_rows,
+))
+for label, field in metric_evidence.items():
+    evidence_sections.append(evidence_panel(
+        label, f"data/metrics/metrics-*.csv · campo {field}",
+        ["Timestamp", "Valor"],
+        [(row["_time"].isoformat(), row.get(field, "N/D")) for row in metrics],
+    ))
+for key, label in service_names.items():
+    evidence_sections.append(evidence_panel(
+        label, f"data/metrics/metrics-*.csv · campo {key}",
+        ["Timestamp", "Estado coletado"],
+        [(row["_time"].isoformat(), row.get(key, "unknown")) for row in metrics],
+    ))
+
+evidence_sections.append(evidence_panel(
+    "Registros Manager / API", "logs coletados na janela do relatório",
+    ["Arquivo", "Registro"], line_rows(manager_logs),
+))
+indexer_alerts = [
+    record for record in indexer_logs
+    if classify(record[1]) in ("Erro", "Aviso")
+]
+evidence_sections.append(evidence_panel(
+    "Registros Indexer", "erros e avisos da janela; arquivos de origem contêm o conjunto completo",
+    ["Arquivo", "Registro"], line_rows(indexer_alerts),
+))
+evidence_sections.append(evidence_panel(
+    "Registros Dashboard", "logs coletados na janela do relatório",
+    ["Arquivo", "Registro"], line_rows(dashboard_logs),
+))
+
+def http_records(prefix):
+    return [
+        record for record in api_lines
+        if any(code.startswith(prefix) for code in re.findall(r":\s*(\d{3})(?:\s|$)", record[1]))
+    ]
+
+for code in sorted(http_flat):
+    evidence_sections.append(evidence_panel(
+        f"HTTP {code}", f"linhas de api.log com status {code}",
+        ["Arquivo", "Registro"], line_rows(http_records(code)),
+    ))
+evidence_sections.append(evidence_panel(
+    "Respostas HTTP 5xx", "linhas de api.log com status 5xx",
+    ["Arquivo", "Registro"], line_rows(http_records("5")),
+))
+
+evidence_sections.append(evidence_panel(
+    "Registros SSH", "arquivos de autenticação SSH coletados",
+    ["Arquivo", "Registro"], line_rows(ssh_lines),
+))
+evidence_sections.append(evidence_panel(
+    "Autenticações aceitas", "linhas SSH contendo Accepted; todas as ocorrências disponíveis",
+    ["Arquivo", "Registro"],
+    line_rows([(name, line) for name, line in ssh_lines if "Accepted " in line]),
+))
+evidence_sections.append(evidence_panel(
+    "Falhas de autenticação identificadas", "falhas classificadas nos registros SSH",
+    ["Arquivo", "Registro"],
+    line_rows([
+        (name, line) for name, line in ssh_lines
+        if any(term in line.lower() for term in (
+            "failed password", "authentication failure",
+            "invalid user", "maximum authentication attempts"
+        ))
+    ]),
+))
+evidence_sections.append(evidence_panel(
+    "Registros sudo", "arquivos de autenticação sudo coletados",
+    ["Arquivo", "Registro"], line_rows(sudo_lines),
+))
+
+audit_links = []
+for file in sorted((SECURITY / "audit").glob("audit-*.log")):
+    if file.is_file() and not file.is_symlink():
+        href = (Path("..") / file.relative_to(BASE)).as_posix()
+        audit_links.append(
+            f'<li><a href="{html.escape(href, quote=True)}" target="_blank" '
+            f'rel="noopener">{html.escape(file.name)}</a> · {file.stat().st_size} bytes</li>'
+        )
+evidence_sections.append(
+    '<details hidden class="evidence-section" data-evidence-section="Registros de auditoria">'
+    '<summary>Registros de auditoria</summary>'
+    '<p class="muted">Fonte: arquivos auditd completos. Abra um arquivo para pesquisar todas as linhas.</p>'
+    '<ul>' + "".join(audit_links) + '</ul></details>'
+)
+evidence_html = "".join(evidence_sections)
+
+html_report = f"""<!DOCTYPE html
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -603,6 +746,28 @@ p {{margin:6px 0}}
 .grid {{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:18px}}
 .card,.panel {{background:var(--panel);border:1px solid var(--line);
   border-radius:12px;padding:17px;min-width:0}}
+.metric-card {{display:flex;flex-direction:column;align-items:flex-start;width:100%;
+  color:var(--text);font:inherit;text-align:left;cursor:pointer;
+  transition:border-color .15s ease,transform .15s ease}}
+.metric-card:hover,.metric-card:focus-visible,.chart[role="button"]:hover,
+.chart[role="button"]:focus-visible {{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px}}
+.metric-card:hover {{transform:translateY(-1px)}}
+.evidence-hint {{color:var(--accent);font-size:11px;margin-top:10px}}
+.chart[role="button"] {{cursor:pointer}}
+.evidence-row {{cursor:pointer}}
+.evidence-row:hover,.evidence-row:focus-visible {{background:#202d42;outline:1px solid var(--accent)}}
+#evidence-dialog {{width:min(1100px,calc(100vw - 24px));max-height:88vh;
+  border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);
+  padding:20px;box-shadow:0 18px 80px #0009}}
+#evidence-dialog::backdrop {{background:#020617cc;backdrop-filter:blur(3px)}}
+.dialog-head {{display:flex;align-items:center;justify-content:space-between;gap:16px}}
+.dialog-head h2 {{margin:0;font-size:19px}}
+.dialog-close,.dialog-filter {{border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);color:var(--text);padding:9px 12px}}
+.dialog-filter {{width:min(100%,440px);margin:12px 0}}
+#evidence-content {{max-height:62vh;overflow:auto}}
+#evidence-content td:last-child {{overflow-wrap:anywhere;white-space:pre-wrap}}
+#evidence-content tr[hidden] {{display:none}}
 .value {{font-size:25px;font-weight:700;margin:8px 0}}
 .status {{display:inline-block;padding:5px 11px;border-radius:20px;
   font-weight:bold;background:#26364d}}
@@ -655,6 +820,7 @@ footer {{margin-top:35px;border-top:1px solid var(--line);padding-top:16px;color
 </nav>
 
 <h2 id="summary">1. Resumo executivo</h2>
+<p class="muted">Clique em um cartão, gráfico ou estado de serviço para abrir os dados e logs que o sustentam.</p>
 <div class="grid">
 {metric_card("Amostras de métricas", len(metrics), "Registros disponíveis na janela")}
 {metric_card("Memória RAM", f"{ram:.1f}%" if ram is not None else "N/D", ram_status)}
@@ -665,15 +831,15 @@ footer {{margin-top:35px;border-top:1px solid var(--line);padding-top:16px;color
 </div>
 
 <h2 id="services">2. Estado dos serviços</h2>
-{table(["Componente","Último estado observado","Amostras nesse estado"], service_rows)}
+{table(["Componente","Último estado observado","Amostras nesse estado"], service_rows, evidence_labels=[row[0] for row in service_rows])}
 <p class="muted">A quantidade representa amostras, não percentual de disponibilidade nem uptime garantido.</p>
 
 <h2 id="infrastructure">3. Evolução da infraestrutura</h2>
 <div class="two">
-  <div>{line_chart(metrics, "ram_percent", "Utilização de memória RAM", "%")}</div>
-  <div>{line_chart(metrics, "disk_percent", "Utilização do disco", "%")}</div>
-  <div>{line_chart(metrics, "load_1", "Load Average (1 minuto)")}</div>
-  <div>{line_chart(metrics, "wazuh_queue_bytes", "Tamanho da fila Wazuh", " bytes")}</div>
+  <div>{line_chart(metrics, "ram_percent", "Utilização de memória RAM", "%", "Memória RAM")}</div>
+  <div>{line_chart(metrics, "disk_percent", "Utilização do disco", "%", "Disco utilizado")}</div>
+  <div>{line_chart(metrics, "load_1", "Load Average (1 minuto)", evidence_label="Load Average (1 min)")}</div>
+  <div>{line_chart(metrics, "wazuh_queue_bytes", "Tamanho da fila Wazuh", " bytes", "Fila Wazuh")}</div>
 </div>
 
 <h2 id="operations">4. Logs operacionais</h2>
@@ -698,7 +864,7 @@ footer {{margin-top:35px;border-top:1px solid var(--line);padding-top:16px;color
   </div>
   <div class="panel">
     <h3>Códigos HTTP encontrados na API</h3>
-    {table(["Código","Quantidade"], sorted(http_flat.items()))}
+    {table(["Código","Quantidade"], sorted(http_flat.items()), evidence_labels=[f"HTTP {code}" for code, _ in sorted(http_flat.items())])}
   </div>
 </div>
 <p class="muted">A classificação é baseada em palavras-chave nos registros operacionais com timestamp identificado dentro das últimas {REPORT_PERIOD_HOURS} horas. É uma triagem inicial, não uma confirmação automática de incidentes.</p>
@@ -715,7 +881,7 @@ footer {{margin-top:35px;border-top:1px solid var(--line);padding-top:16px;color
     ("SSH", len(ssh_lines)),
     ("Sudo", len(sudo_lines)),
     ("Auditoria (linhas)", sum(1 for name,_ in security_logs if name.startswith("audit-")))
-])}
+], evidence_labels=["Registros SSH","Registros sudo","Registros de auditoria"])}
 <p class="muted">As contagens refletem os arquivos disponíveis. Não representam necessariamente eventos únicos nem apenas eventos das últimas {REPORT_PERIOD_HOURS} horas.</p>
 
 <h2 id="integrity">6. Integridade das evidências</h2>
@@ -764,6 +930,8 @@ Este relatório analisa os arquivos encontrados no momento da geração. Quando 
 <li>Os horários sem fuso explícito nos logs tradicionais são interpretados no fuso local do servidor.</li>
 </ul>
 
+{evidence_html}
+
 <footer>
 WAZUH — DAILY PLATFORM HEALTH REPORT<br>
 Gerado localmente em {now.isoformat()}<br>
@@ -781,6 +949,28 @@ Fontes: dados locais de métricas, serviços e logs operacionais.
     for (const row of rows) {{
       row.hidden = query !== "" &&
         !row.textContent.toLocaleLowerCase("pt-BR").includes(query);
+    }}
+  }});
+}})();
+
+(() => {{
+  const openEvidence = (label) => {{
+    const panel = Array.from(document.querySelectorAll("[data-evidence-section]"))
+      .find(item => item.dataset.evidenceSection === label);
+    if (!panel) return;
+    panel.hidden = false;
+    panel.open = true;
+    panel.scrollIntoView({{behavior: "smooth", block: "start"}});
+  }};
+  document.addEventListener("click", event => {{
+    const trigger = event.target.closest("[data-evidence-label]");
+    if (trigger) openEvidence(trigger.dataset.evidenceLabel);
+  }});
+  document.addEventListener("keydown", event => {{
+    if ((event.key === "Enter" || event.key === " ") &&
+        event.target.matches(".chart[role='button'], .evidence-row")) {{
+      event.preventDefault();
+      event.target.click();
     }}
   }});
 }})();
