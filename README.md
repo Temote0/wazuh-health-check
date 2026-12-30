@@ -66,26 +66,33 @@ docs/                        replicação, arquitetura e segurança
 data/ logs/ reports/         runtime privado; não versionar
 ```
 
-## Instalação curta
+## Instalação
 
-Consulte [`docs/REPLICATE.md`](docs/REPLICATE.md) para o tutorial passo a passo.
+O Wazuh Health Check é instalado **em um servidor Linux que já tenha o Wazuh**. Ele não instala o Manager, Indexer ou Dashboard. A instalação padrão prepara os scripts e diretórios, mas deixa a coleta automática desativada até você revisar a configuração.
+
+O primeiro passo é baixar o repositório e conferir a prévia:
 
 ```bash
 git clone https://github.com/Temote0/wazuh-health-check.git
 cd wazuh-health-check
 sudo bash install.sh --dry-run
+```
+
+Se a prévia estiver correta, instale, revise os dados do seu host e rode a verificação de prontidão:
+
+```bash
 sudo bash install.sh
 sudo nano /opt/wazuh-monitor/config/monitor.conf
 sudo bash /opt/wazuh-monitor/scripts/preflight.sh
 ```
 
-Após revisar a configuração, habilite os timers de forma explícita:
+A configuração existente é preservada e scripts substituídos recebem backup. O instalador não habilita timers nessa etapa. Depois de revisar os avisos e confirmar que os caminhos e serviços estão corretos, você pode ativar a coleta automática:
 
 ```bash
 sudo bash install.sh --enable-timers
 ```
 
-O instalador mantém `monitor.conf` existente e faz backups dos programas/unidades substituídos. Sem `--install-units` ou `--enable-timers`, não altera unidades systemd.
+Esse comando habilita os timers do projeto; não reinicia os serviços Wazuh. Para entender cada etapa, os resultados esperados e como resolver problemas comuns, siga o [tutorial de instalação e replicação](docs/REPLICATE.md).
 
 ## Configuração e retenção
 
